@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Couch Was Right — grading every 2026 NFL fourth down</title>
+<meta name="description" content="Every fan yells GO FOR IT at the TV. We graded every 4th-down decision of the 2026 NFL season to find out when the couch was right, and how many wins coaches gave away.">
+<meta property="og:title" content="The Couch Was Right">
+<meta property="og:description" content="We graded every 2026 NFL fourth down. Find out when you were right to yell at the TV.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFD43B'/%3E%3Cpath d='M12 30h40v14H12z M8 26h8v22H8z M48 26h8v22h-8z M16 20h32v10H16z' fill='%231B1464'/%3E%3Cpath d='M14 48h4v6h-4z M46 48h4v6h-4z' fill='%231B1464'/%3E%3C/svg%3E"><text y='.9em' font-size='90'>🛋️</text></svg>">
+</head>
+<body>
+<a class="skip" href="#story">Skip the game</a>
+
+<header class="hero" id="top">
+  <div class="hero-top">
+    <p class="brand">The Couch Was Right</p>
+    <p class="hero-sub" id="heroSub">Real 2026 fourth downs. You make the call before you see what the coach did.</p>
+  </div>
+
+  <div class="game" id="game" aria-live="polite">
+    <div class="scorebug" id="scorebug"></div>
+    <div class="field-wrap"><svg id="field" class="field" viewBox="0 0 1200 220" role="img" aria-label="Field position"></svg></div>
+    <h1 class="situation" id="situation">Loading a real 2026 fourth down…</h1>
+
+    <div class="yell" id="yell">
+      <button class="yell-btn go" data-pick="go">Go for it!</button>
+      <button class="yell-btn punt" data-pick="punt">Punt it</button>
+      <button class="yell-btn fg" data-pick="fg">Kick the field goal</button>
+    </div>
+
+    <div class="reveal" id="reveal" hidden>
+      <p class="verdict" id="verdict"></p>
+      <div class="meters" id="meters"></div>
+      <p class="happened" id="happened"></p>
+      <div class="reveal-actions">
+        <button class="next" id="next">Next fourth down</button>
+        <span class="tally" id="tally"></span>
+      </div>
+    </div>
+
+    <div class="final" id="final" hidden>
+      <p class="final-score" id="finalScore"></p>
+      <p class="final-line" id="finalLine"></p>
+      <div class="reveal-actions">
+        <a class="next" href="#story">See the whole season</a>
+        <button class="again" id="again">Play 5 more</button>
+      </div>
+    </div>
+  </div>
+  <div class="shout" id="shout" aria-hidden="true"></div>
+</header>
+
+<main id="story">
+
+  <section class="chapter invisible">
+    <div class="col">
+      <h2>A punt never shows up in the box score.</h2>
+      <p class="lede">Box scores count yards, completions and sacks. Nobody records the play a coach chose not to run. So we graded every fourth down of the 2026 season with one question: <em>which choice gave the team the best chance to win?</em> Then we added up the gaps.</p>
+    </div>
+
+    <div class="boxscore" aria-label="A box score with the missing row">
+      <div class="bx-row"><span>Passing yards</span><span>264</span></div>
+      <div class="bx-row"><span>Rushing yards</span><span>118</span></div>
+      <div class="bx-row"><span>Turnovers</span><span>1</span></div>
+      <div class="bx-row"><span>Sacks</span><span>3</span></div>
+      <div class="bx-row missing"><span>Wins given away by the head coach</span><span class="q">?</span></div>
+    </div>
+
+    <div class="ghosts-wrap col">
+      <p class="big-number"><span id="winsLeft">0</span> wins</p>
+      <p class="big-caption">left on the table across the league through week <span id="weeksN"></span>. That's the gap between what coaches chose and the best call, summed over <span id="decN"></span> fourth downs.</p>
+      <div class="ghosts" id="ghosts" aria-hidden="true"></div>
+      <ul class="facts" id="facts"></ul>
+    </div>
+  </section>
+
+  <section class="chapter team" id="team">
+    <div class="col">
+      <h2>Pick your team.</h2>
+      <p class="lede">See every call your coach made, and which ones you were right to yell about.</p>
+    </div>
+    <div class="team-grid" id="teamGrid" role="list"></div>
+    <article class="report" id="report" hidden></article>
+  </section>
+
+  <section class="chapter standings">
+    <div class="col">
+      <h2>The Couch Standings</h2>
+      <p class="lede">Wins left on the table on fourth down, all 32 teams. Shorter is braver, or at least smarter.</p>
+    </div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="chapter fear">
+    <div class="col">
+      <h2>The fear map</h2>
+      <p class="lede">Every fourth-down spot on the field, in a tied game early on. Flip between what the math says and what coaches actually did this season. The gap is fear.</p>
+    </div>
+    <div class="toggle" role="tablist" aria-label="Map view">
+      <button role="tab" aria-selected="true" data-view="math" class="on">What the math says</button>
+      <button role="tab" aria-selected="false" data-view="coaches">What coaches did</button>
+    </div>
+    <div class="map-wrap">
+      <svg id="fearmap" class="fearmap" viewBox="0 0 1000 300" role="img" aria-label="Map of fourth-down decisions by field position and yards to go"></svg>
+      <p class="map-read" id="mapRead">Hover or tap a square.</p>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="chapter flinch">
+    <div class="col">
+      <h2 id="flinchTitle">Coaches were learning. Then they flinched.</h2>
+      <p class="lede" id="flinchLede"></p>
+    </div>
+    <svg id="trend" class="trend" viewBox="0 0 800 340" role="img" aria-label="Share of clear go-for-it spots where teams went for it, by season"></svg>
+  </section>
+
+  <section class="chapter method" id="method">
+    <div class="col">
+      <h2>How we graded it</h2>
+      <ol class="steps">
+        <li><strong>Every fourth down.</strong> All 2026 regular-season fourth downs where a team ran a play, punted or kicked, from nflverse play-by-play. We skip the final two minutes of each game, end-of-half chaos and blowouts (under 2% or over 98% to win).</li>
+        <li><strong>Three futures for each play.</strong> We estimate the team's chance to win if it goes for it, punts, or kicks a field goal. Going for it uses the historical conversion rate for that distance and spot, and where the ball ends up if it works. Field goals use make rates by distance. Punts use where the other team typically starts.</li>
+        <li><strong>A win-probability engine.</strong> A gradient-boosted model trained on 2022–2026 games to reproduce nflverse's pre-snap win probability, so we can ask "what if?" about game states that didn't happen. <span id="valText"></span></li>
+        <li><strong>The grade.</strong> The cost of a decision is the gap between the best option and the one the coach chose. Add those up and you get wins left on the table. A clear call means one option beat the others by at least 2 percentage points.</li>
+      </ol>
+      <p class="fine">Win probabilities are estimates, not verdicts: a 4-point edge means the call wins slightly more often over many tries, not that it works every time. Data: <a href="https://github.com/nflverse">nflverse</a> play-by-play (CC-BY 4.0), updated <span id="updated"></span>. Not affiliated with the NFL or any team.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Built from the couch. <a href="#top">Play again</a></p>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
