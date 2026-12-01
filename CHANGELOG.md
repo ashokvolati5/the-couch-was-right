@@ -2,6 +2,10 @@
 
 All dates are 2026 (US Arizona time). Each entry matches a commit on `main`.
 
+## Nov 30 (evening)
+- Fixed the hidden share-confirmation pop-up peeking above the bottom of the screen on iPhone; QA now checks it at every screen width.
+- Full documentation: README plus `docs/` (architecture, methodology, data schema, front end, operations).
+
 ## Nov 30: Launch day
 
 ### Data and model
@@ -29,4 +33,4 @@ All dates are 2026 (US Arizona time). Each entry matches a commit on `main`.
 ### Operations
 - Deployed on Vercel with the pipeline running in the build.
 - Twice-weekly automatic data refresh via GitHub Actions.
-- End-to-end QA suite (93 checks), passing against production data.
+- End-to-end QA suite (97 checks), passing against production data.

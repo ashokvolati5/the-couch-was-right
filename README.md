@@ -35,7 +35,7 @@ public/                   The static site (no framework, no build step for the f
   style.css               Design tokens, layout, motion
   app.js                  All interactivity and rendering from story.json
   logo.svg, logo-mark.svg, logo.png, og.png   Brand assets and the link-preview image
-qa/e2e.py                 End-to-end QA suite (93 checks, Playwright + Chromium)
+qa/e2e.py                 End-to-end QA suite (97 checks, Playwright + Chromium)
 .github/workflows/        Scheduled data refresh
 vercel.json               Build and output settings for Vercel
 requirements.txt          Python dependencies for the pipeline

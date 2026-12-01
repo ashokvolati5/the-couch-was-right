@@ -39,7 +39,7 @@ Nothing to do. From September 1 the pipeline treats the new calendar year as the
 
 ## QA
 
-`qa/e2e.py` serves a folder locally and drives it with Chromium through Playwright. It runs 93 checks:
+`qa/e2e.py` serves a folder locally and drives it with Chromium through Playwright. It runs 97 checks:
 
 - **Data integrity:** 32 teams; team totals sum to the league total; every quiz decision's best option, cost and score are consistent; records match game lists; probabilities are within 0–1
 - **The game:** 5 full rounds (scorebug, scores, choices, reveal, meters, tags), final score, play again, sharing
