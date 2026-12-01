@@ -15,7 +15,7 @@ COLS = ['game_id', 'play_id', 'season', 'season_type', 'week', 'game_date', 'pos
         'spread_line', 'qtr', 'down', 'ydstogo', 'yardline_100', 'score_differential', 'game_seconds_remaining',
         'half_seconds_remaining', 'posteam_timeouts_remaining', 'defteam_timeouts_remaining', 'result', 'vegas_wp',
         'play_type', 'first_down', 'touchdown', 'td_team', 'yards_gained', 'kick_distance', 'field_goal_result',
-        'home_coach', 'away_coach', 'desc', 'time', 'home_score', 'away_score']
+        'home_coach', 'away_coach', 'desc', 'time', 'home_score', 'away_score', 'posteam_score', 'defteam_score']
 def load(y):
     p = f'{CACHE}/pbp_{y}.parquet'
     if not os.path.exists(p) or os.environ.get('REFRESH') == '1':
@@ -230,7 +230,9 @@ def rec(r):
     return {
         'id': f"{r.game_id}_{int(r.play_id)}", 'week': int(r.week), 'team': r.posteam, 'opp': r.defteam,
         'coach': r.coach, 'home': bool(r.home), 'clock': clock(r), 'qtr': int(r.qtr), 'score': scoretxt(r.score_differential),
-        'sd': int(r.score_differential), 'ttg': int(r.ydstogo), 'yl': int(r.yardline_100), 'field': fieldtxt(r),
+        'sd': int(r.score_differential),
+        'ps': None if pd.isna(r.posteam_score) else int(r.posteam_score),
+        'ds': None if pd.isna(r.defteam_score) else int(r.defteam_score), 'ttg': int(r.ydstogo), 'yl': int(r.yardline_100), 'field': fieldtxt(r),
         'choice': r.choice, 'best': r.best,
         'go': None if pd.isna(r.wp_go) else round(float(r.wp_go), 4),
         'fg': None if pd.isna(r.wp_fg) else round(float(r.wp_fg), 4),

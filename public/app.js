@@ -51,6 +51,7 @@ function init() {
   fearMap();
   trend();
   method();
+  motion();
 }
 
 /* ------------------------------------------------------------------ */
@@ -67,8 +68,11 @@ function game() {
     $('#reveal').hidden = true;
     $('#yell').hidden = false;
     drawField(q);
+    const hasScore = q.ps != null && q.ds != null;
     $('#scorebug').innerHTML =
-      `<span class="sb-team" style="background:${tc(q.team)};color:${onTc(q.team)}">${esc(q.team)}</span><span>vs ${esc(q.opp)}</span><span>${esc(q.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}</span><span class="sb-down">4th &amp; ${q.ttg}</span><span class="sb-wk">Wk ${q.week}</span>`;
+      `<span class="sb-team" style="background:${tc(q.team)};color:${onTc(q.team)}"><b>${esc(q.team)}</b>${hasScore ? `<em>${q.ps}</em>` : ''}</span>` +
+      `<span class="sb-team" style="background:${tc(q.opp)};color:${onTc(q.opp)}"><b>${esc(q.opp)}</b>${hasScore ? `<em>${q.ds}</em>` : ''}</span>` +
+      `<span class="sb-clock">${esc(q.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}</span><span class="sb-down">4th &amp; ${q.ttg}</span><span class="sb-wk">Wk ${q.week}</span>`;
     const where = q.field === 'midfield' ? 'at midfield' : (q.field.startsWith('own') ? `on your own ${q.field.slice(4)}` : `at the ${q.field}`);
     const score = q.score === 'Tied' ? 'Tied game' : q.score.replace('Up', 'Up').replace('Down', 'Down');
     $('#situation').innerHTML = `4th &amp; ${q.ttg}, ${where}. ${esc(score)}.<small>You're ${/^[AEIOU]/.test(nick(q.team)) ? 'an' : 'a'} ${esc(nick(q.team))} fan. ${esc(q.clock.replace(/^Q(\d) 0?/, 'Quarter $1, '))} left. Round ${i + 1} of 5. What are you yelling?</small>`;
@@ -120,7 +124,7 @@ function game() {
     if (i < rounds.length) { show(); return; }
     $('#reveal').hidden = true; $('#yell').hidden = true;
     $('#situation').innerHTML = you > coach ? 'You out-coached the coaches.' : you === coach ? 'Dead even with the pros.' : 'The coaches got you this time.';
-    $('#scorebug').innerHTML = `<span class="sb-team">COUCH ${you}</span><span>COACHES ${coach}</span><span class="sb-down">FINAL</span>`;
+    $('#scorebug').innerHTML = `<span class="sb-team" style="background:#00804F;color:#FFFDF5"><b>COUCH</b><em>${you}</em></span><span class="sb-team" style="background:#1B1464;color:#FFFDF5"><b>COACHES</b><em>${coach}</em></span><span class="sb-down">FINAL</span>`;
     drawField(null);
     $('#finalScore').textContent = `You ${you} of 5. Coaches ${coach} of 5.`;
     $('#finalLine').textContent = `These were real calls from this season. Coaches chose the best option ${pct(1 - D.couch.coach_kicked / D.couch.clear_go_spots)} of the time when the math clearly said go. Here's what that cost.`;
@@ -388,15 +392,15 @@ function trend() {
   const peak = tr.reduce((m, r, i) => (r.went > tr[m].went ? i : m), 0);
   const last = tr.length - 1;
   const d = tr.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r.went)}`).join(' ');
-  const path = svgEl('path', { d, fill: 'none', stroke: '#1B1464', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  const path = svgEl('path', { class: 'trend-line', d, fill: 'none', stroke: '#1B1464', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
   svg.appendChild(path);
   if (tr[last].went < tr[peak].went) {
     svg.appendChild(svgEl('path', { d: `M${x(last - 1)},${y(tr[last - 1].went)} L${x(last)},${y(tr[last].went)}`, stroke: '#E8114B', 'stroke-width': 6, 'stroke-linecap': 'round', fill: 'none' }));
   }
   tr.forEach((r, i) => {
     const isLast = i === last;
-    svg.appendChild(svgEl('circle', { cx: x(i), cy: y(r.went), r: isLast ? 10 : 7, fill: isLast ? '#E8114B' : '#FFD43B', stroke: '#1B1464', 'stroke-width': 3 }));
-    const v = svgEl('text', { x: x(i), y: y(r.went) - 18, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800 }); v.textContent = pct(r.went); svg.appendChild(v);
+    svg.appendChild(svgEl('circle', { class: 'trend-pt', style: `--i:${i}`, cx: x(i), cy: y(r.went), r: isLast ? 10 : 7, fill: isLast ? '#E8114B' : '#FFD43B', stroke: '#1B1464', 'stroke-width': 3 }));
+    const v = svgEl('text', { class: 'trend-pt', style: `--i:${i}`, x: x(i), y: y(r.went) - 18, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800 }); v.textContent = pct(r.went); svg.appendChild(v);
     const s = svgEl('text', { x: x(i), y: T + H + 32, 'text-anchor': 'middle', 'font-size': 15 }); s.textContent = r.season + (isLast ? ' (so far)' : ''); svg.appendChild(s);
   });
   const first = tr[0];
@@ -405,6 +409,98 @@ function trend() {
   $('#flinchLede').textContent = dropped
     ? `In spots where going for it was clearly the best call, teams went for it ${pct(first.went)} of the time in ${first.season}. That climbed ${tr.slice(0, peak + 1).every((r, i) => !i || r.went >= tr[i - 1].went) ? 'every year' : ''} to ${pct(tr[peak].went)} in ${tr[peak].season}. This season it slid back to ${pct(tr[last].went)}.`
     : `In spots where going for it was clearly the best call, teams went for it ${pct(first.went)} of the time in ${first.season} and ${pct(tr[last].went)} this season.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion: replay wipes, slanted edges, stamped headlines, drive bar   */
+/* ------------------------------------------------------------------ */
+function motion() {
+  const chapters = [...document.querySelectorAll('.chapter')];
+  driveTracker(chapters);
+  if (reduceMotion) return;
+  document.documentElement.classList.add('motion');
+
+  chapters.forEach(ch => {
+    const st = document.createElement('div');
+    st.className = 'stinger'; st.setAttribute('aria-hidden', 'true');
+    st.innerHTML = '<i></i><i></i><i></i>';
+    ch.prepend(st);
+    const h2 = ch.querySelector('h2');
+    if (h2 && !h2.dataset.split) {
+      h2.dataset.split = '1';
+      const words = h2.textContent.trim().split(/\s+/);
+      h2.setAttribute('aria-label', h2.textContent.trim());
+      h2.innerHTML = words.map((w, i) => `<span class="w" aria-hidden="true" style="--i:${i}">${esc(w)}</span>`).join(' ');
+    }
+  });
+
+  // prepare data reveals
+  document.querySelectorAll('.bar-fill').forEach((f, i) => { f.dataset.w = f.style.width; f.style.width = '0'; f.style.transitionDelay = (i * 28) + 'ms'; });
+  document.querySelectorAll('#fearmap rect.cell').forEach(r => { r.style.setProperty('--d', (r.dataset.col * 45 + (10 - r.dataset.t) * 12) + 'ms'); });
+  document.querySelectorAll('.ghost').forEach((g, i) => g.style.setProperty('--d', (i * 120) + 'ms'));
+  const tl = document.querySelector('.trend-line');
+  if (tl) { const L = tl.getTotalLength(); tl.style.strokeDasharray = L; tl.style.strokeDashoffset = L; }
+
+  const play = ch => {
+    ch.classList.add('in');
+    ch.querySelectorAll('.bar-fill').forEach(f => { f.style.width = f.dataset.w; });
+    if (tl && ch.contains(tl)) tl.style.strokeDashoffset = '0';
+    setTimeout(() => ch.classList.add('done'), 1500);
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { play(e.target); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -50% 0px', threshold: 0 });
+  chapters.forEach(ch => io.observe(ch));
+}
+
+function driveTracker(chapters) {
+  const bar = $('#drive'), field = $('#driveField'), ball = $('#driveBall'), pop = $('#drivePop');
+  const PAD = 5; // end zones take 5% each side
+  const marks = chapters.map(ch => {
+    const m = document.createElement('button');
+    m.className = 'drive-mark'; m.type = 'button';
+    m.title = ch.dataset.chapter; m.setAttribute('aria-label', 'Jump to ' + ch.dataset.chapter);
+    m.addEventListener('click', () => ch.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }));
+    field.appendChild(m);
+    return { ch, m, passed: false };
+  });
+  let range = 1, top0 = 0;
+  const layout = () => {
+    top0 = $('#story').offsetTop - innerHeight * 0.3;
+    range = Math.max(1, document.documentElement.scrollHeight - innerHeight - top0);
+    marks.forEach(o => { o.pos = Math.min(1, Math.max(0, (o.ch.offsetTop - innerHeight * 0.3 - top0) / range)); o.m.style.left = (PAD + o.pos * (100 - 2 * PAD)) + '%'; });
+  };
+  let popTimer;
+  const flash = text => {
+    if (reduceMotion) return;
+    pop.textContent = text;
+    pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
+    clearTimeout(popTimer); popTimer = setTimeout(() => pop.classList.remove('on'), 1300);
+  };
+  let ticking = false, wasTD = false;
+  const update = () => {
+    ticking = false;
+    const y = scrollY;
+    const p = Math.min(1, Math.max(0, (y - top0) / range));
+    bar.classList.toggle('show', y > $('#story').offsetTop - innerHeight * 0.5);
+    const left = PAD + p * (100 - 2 * PAD);
+    ball.style.left = left + '%'; pop.style.left = left + '%';
+    marks.forEach((o, i) => {
+      const now = p >= o.pos - 0.002;
+      if (now && !o.passed && i > 0) flash('First down!');
+      o.passed = now; o.m.classList.toggle('passed', now);
+    });
+    const td = p > 0.995;
+    if (td && !wasTD) flash('Touchdown!');
+    wasTD = td;
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', () => { layout(); update(); });
+  layout();
+  marks.forEach(o => { o.passed = (scrollY - top0) / range >= o.pos; });
+  update();
+  // relayout after the team report opens/closes and fonts settle
+  new ResizeObserver(() => layout()).observe($('#story'));
 }
 
 function method() {

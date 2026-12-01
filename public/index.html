@@ -57,9 +57,17 @@
   <div class="shout" id="shout" aria-hidden="true"></div>
 </header>
 
+<nav class="drive" id="drive" aria-label="Story progress">
+  <div class="drive-field" id="driveField">
+    <span class="drive-ez home" aria-hidden="true"></span><span class="drive-ez away" aria-hidden="true">TD</span>
+    <span class="drive-ball" id="driveBall" aria-hidden="true"></span>
+    <span class="drive-pop" id="drivePop" aria-hidden="true"></span>
+  </div>
+</nav>
+
 <main id="story">
 
-  <section class="chapter invisible">
+  <section class="chapter invisible" data-chapter="The box score">
     <div class="col">
       <h2>A punt never shows up in the box score.</h2>
       <p class="lede">Box scores count yards, completions and sacks. Nobody records the play a coach chose not to run. So we graded every fourth down of the <span data-season>2026</span> season with one question: <em>which choice gave the team the best chance to win?</em> Then we added up the gaps.</p>
@@ -81,7 +89,7 @@
     </div>
   </section>
 
-  <section class="chapter team" id="team">
+  <section class="chapter team" id="team" data-chapter="Your team">
     <div class="col">
       <h2>Pick your team.</h2>
       <p class="lede">See every call your coach made, and which ones you were right to yell about.</p>
@@ -90,7 +98,7 @@
     <article class="report" id="report" hidden></article>
   </section>
 
-  <section class="chapter standings">
+  <section class="chapter standings" data-chapter="Standings">
     <div class="col">
       <h2>The Couch Standings</h2>
       <p class="lede">Wins left on the table on fourth down, all 32 teams. Shorter is braver, or at least smarter.</p>
@@ -98,7 +106,7 @@
     <div class="bars" id="bars"></div>
   </section>
 
-  <section class="chapter fear">
+  <section class="chapter fear" data-chapter="Fear map">
     <div class="col">
       <h2>The fear map</h2>
       <p class="lede">Every fourth-down spot on the field, in a tied game early on. Flip between what the math says and what coaches actually did this season. The gap is fear.</p>
@@ -114,7 +122,7 @@
     <div class="legend" id="legend"></div>
   </section>
 
-  <section class="chapter flinch">
+  <section class="chapter flinch" data-chapter="The flinch">
     <div class="col">
       <h2 id="flinchTitle">Coaches were learning. Then they flinched.</h2>
       <p class="lede" id="flinchLede"></p>
@@ -122,7 +130,7 @@
     <svg id="trend" class="trend" viewBox="0 0 800 340" role="img" aria-label="Share of clear go-for-it spots where teams went for it, by season"></svg>
   </section>
 
-  <section class="chapter method" id="method">
+  <section class="chapter method" id="method" data-chapter="How we graded">
     <div class="col">
       <h2>How we graded it</h2>
       <ol class="steps">
