@@ -11,6 +11,17 @@ const TEAMS = {
   NYJ: 'New York Jets', PHI: 'Philadelphia Eagles', PIT: 'Pittsburgh Steelers', SEA: 'Seattle Seahawks',
   SF: 'San Francisco 49ers', TB: 'Tampa Bay Buccaneers', TEN: 'Tennessee Titans', WAS: 'Washington Commanders'
 };
+const COLORS = {
+  ARI: '#97233F', ATL: '#A71930', BAL: '#241773', BUF: '#00338D', CAR: '#0085CA', CHI: '#0B162A', CIN: '#FB4F14',
+  CLE: '#311D00', DAL: '#003594', DEN: '#FB4F14', DET: '#0076B6', GB: '#203731', HOU: '#03202F', IND: '#002C5F',
+  JAX: '#006778', KC: '#E31837', LA: '#003594', LAC: '#0080C6', LV: '#000000', MIA: '#008E97', MIN: '#4F2683',
+  NE: '#002244', NO: '#D3BC8D', NYG: '#0B2265', NYJ: '#125740', PHI: '#004C54', PIT: '#FFB612', SEA: '#002244',
+  SF: '#AA0000', TB: '#D50A0A', TEN: '#0C2340', WAS: '#5A1414'
+};
+const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const tc = t => COLORS[t] || '#1B1464';
+const onTc = t => (lum(tc(t)) > .2 ? '#1B1464' : '#FFFDF5');
+const first = n => String(n || 'The coach').split(' ')[0];
 const NAME = { go: 'Go for it', punt: 'Punt', fg: 'Field goal' };
 const VERB = { go: 'went for it', punt: 'punted', fg: 'kicked the field goal' };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,10 +65,10 @@ function game() {
     $('#yell').hidden = false;
     drawField(q);
     $('#scorebug').innerHTML =
-      `<span class="sb-team">${esc(q.team)}</span><span>vs ${esc(q.opp)}</span><span>${esc(q.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}</span><span class="sb-down">4th &amp; ${q.ttg}</span><span class="sb-wk">Wk ${q.week}</span>`;
+      `<span class="sb-team" style="background:${tc(q.team)};color:${onTc(q.team)}">${esc(q.team)}</span><span>vs ${esc(q.opp)}</span><span>${esc(q.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}</span><span class="sb-down">4th &amp; ${q.ttg}</span><span class="sb-wk">Wk ${q.week}</span>`;
     const where = q.field === 'midfield' ? 'at midfield' : (q.field.startsWith('own') ? `on your own ${q.field.slice(4)}` : `at the ${q.field}`);
     const score = q.score === 'Tied' ? 'Tied game' : q.score.replace('Up', 'Up').replace('Down', 'Down');
-    $('#situation').innerHTML = `4th &amp; ${q.ttg}, ${where}. ${esc(score)}.<small>You're a ${esc(nick(q.team))} fan. ${esc(q.clock.replace(/^Q(\d) 0?/, 'Quarter $1, '))} left. Round ${i + 1} of 5. What are you yelling?</small>`;
+    $('#situation').innerHTML = `4th &amp; ${q.ttg}, ${where}. ${esc(score)}.<small>You're ${/^[AEIOU]/.test(nick(q.team)) ? 'an' : 'a'} ${esc(nick(q.team))} fan. ${esc(q.clock.replace(/^Q(\d) 0?/, 'Quarter $1, '))} left. Round ${i + 1} of 5. What are you yelling?</small>`;
     for (const b of document.querySelectorAll('.yell-btn')) {
       const k = b.dataset.pick;
       const avail = q[k] != null;
@@ -75,17 +86,17 @@ function game() {
     const opts = ['go', 'punt', 'fg'].filter(o => q[o] != null).sort((a, b) => q[b] - q[a]);
     const edge = q[q.best] - q[opts.find(o => o !== q.best)];
     let v;
-    if (youRight && !coachRight) v = `The couch was right. ${q.coach} ${VERB[q.choice]}.`;
-    else if (youRight && coachRight) v = `You and ${q.coach.split(' ').slice(-1)[0]} both got it right.`;
-    else if (!youRight && coachRight) v = `The coach had this one. ${NAME[q.best]} was the call.`;
-    else v = `You both blinked. ${NAME[q.best]} was the call.`;
+    if (youRight && !coachRight) v = `The couch was right. ${first(q.coach)} ${VERB[q.choice]}.`;
+    else if (youRight && coachRight) v = `You and ${first(q.coach)} both got it right.`;
+    else if (!youRight && coachRight) v = `${first(q.coach)} had this one. ${NAME[q.best]} was the call.`;
+    else v = `You and ${first(q.coach)} both blinked. ${NAME[q.best]} was the call.`;
     const verdict = $('#verdict');
     verdict.textContent = v;
     verdict.className = 'verdict ' + (youRight ? 'right' : 'wrong');
     const m = $('#meters');
     m.innerHTML = opts.map(o => `
       <div class="meter ${o === q.best ? 'best' : ''}">
-        <span class="meter-label">${NAME[o]}${o === q.choice ? '<span class="tag coach">coach</span>' : ''}${o === k ? '<span class="tag you">you</span>' : ''}
+        <span class="meter-label">${NAME[o]}${o === q.choice ? `<span class="tag coach">${esc(first(q.coach))}</span>` : ''}${o === k ? '<span class="tag you">you</span>' : ''}
           <small>${o === 'go' ? `converts ${pct(q.pconv)} of the time` : o === 'fg' ? `${q.yl + 17}-yard try` : 'their ball, deep'}</small></span>
         <span class="meter-track"><span class="meter-fill ${o}" data-w="${q[o]}"></span></span>
         <span class="meter-num">${pct(q[o])}</span>
@@ -134,8 +145,8 @@ function drawField(q) {
   const W = 1200, H = 220, ez = 100, yd = (W - 2 * ez) / 100;
   svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: '#00A86B' }));
   for (let s = 0; s < 10; s++) svg.appendChild(svgEl('rect', { x: ez + s * 10 * yd, y: 0, width: 5 * yd, height: H, fill: '#009A62' }));
-  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: ez, height: H, fill: '#1B1464' }));
-  svg.appendChild(svgEl('rect', { x: W - ez, y: 0, width: ez, height: H, fill: '#1B1464' }));
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: ez, height: H, fill: q ? tc(q.team) : '#1B1464' }));
+  svg.appendChild(svgEl('rect', { x: W - ez, y: 0, width: ez, height: H, fill: q ? tc(q.opp) : '#1B1464' }));
   for (let y = 0; y <= 100; y += 5) {
     svg.appendChild(svgEl('line', { x1: ez + y * yd, x2: ez + y * yd, y1: 0, y2: H, stroke: 'rgba(255,253,245,.75)', 'stroke-width': y % 10 ? 1.5 : 3 }));
   }
@@ -144,9 +155,9 @@ function drawField(q) {
     const t = svgEl('text', { x: ez + y * yd, y: H - 18, 'text-anchor': 'middle', fill: 'rgba(255,253,245,.9)', 'font-family': 'Bungee', 'font-size': 26 });
     t.textContent = n; svg.appendChild(t);
   }
-  const label = (x, txt) => { const t = svgEl('text', { x, y: H / 2, 'text-anchor': 'middle', fill: '#FFD43B', 'font-family': 'Bungee', 'font-size': 30, transform: `rotate(-90 ${x} ${H / 2})` }); t.textContent = txt; svg.appendChild(t); };
+  const label = (x, txt, col) => { const t = svgEl('text', { x, y: H / 2, 'text-anchor': 'middle', fill: col || '#FFD43B', 'font-family': 'Bungee', 'font-size': 30, transform: `rotate(-90 ${x} ${H / 2})` }); t.textContent = txt; svg.appendChild(t); };
   if (!q) { label(ez / 2, 'COUCH'); label(W - ez / 2, 'COACH'); return; }
-  label(ez / 2, q.team); label(W - ez / 2, q.opp);
+  label(ez / 2, q.team, onTc(q.team)); label(W - ez / 2, q.opp, onTc(q.opp));
   const los = ez + (100 - q.yl) * yd;
   const fdl = ez + Math.min(100, 100 - q.yl + q.ttg) * yd;
   svg.appendChild(svgEl('rect', { x: Math.min(los, fdl), y: 18, width: Math.abs(fdl - los), height: H - 36, fill: 'rgba(255,212,59,.18)' }));
@@ -214,6 +225,7 @@ function teamPicker() {
     const b = document.createElement('button');
     b.className = 'team-btn'; b.textContent = t; b.setAttribute('aria-pressed', 'false'); b.setAttribute('role', 'listitem');
     b.title = TEAMS[t] || t;
+    b.style.background = tc(t); b.style.color = onTc(t);
     b.addEventListener('click', () => selectTeam(t, true));
     grid.appendChild(b);
   });
@@ -231,7 +243,7 @@ function selectTeam(t, scroll) {
   const moment = (m, good) => `
     <div class="moment ${good ? 'good' : ''}">
       <p class="moment-top">Week ${m.week} vs ${esc(m.opp)}, ${esc(m.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}</p>
-      <p class="moment-sit">4th &amp; ${m.ttg} at ${esc(m.field)}, ${esc(m.score.toLowerCase())}. ${good ? `Went for it${m.converted ? ' and converted' : ', came up short'}.` : `Chose: ${NAME[m.choice].toLowerCase()}.`}</p>
+      <p class="moment-sit">4th &amp; ${m.ttg} at ${esc(m.field)}, ${esc(m.score.toLowerCase())}. ${good ? `${esc(first(m.coach))} went for it${m.converted ? ' and converted' : ', came up short'}.` : `${esc(first(m.coach))} chose to ${NAME[m.choice].toLowerCase()}.`}</p>
       <p class="moment-cost">${good ? `Smart call: <b>+${pts(m.go - Math.max(m.punt ?? 0, m.fg ?? 0))}</b> points of win chance over kicking.` : `Should have: ${NAME[m.best].toLowerCase()}. Cost <b>${pts(m.cost)}</b> points of win chance.`}</p>
     </div>`;
   const given = d.weekly.filter(w => w.res !== 'W' && w.tax >= 0.04 && Math.abs(w.pf - w.pa) <= 8);
@@ -263,6 +275,7 @@ function selectTeam(t, scroll) {
     <div class="moments">${d.worst.filter(m => m.cost > 0.005).slice(0, 3).map(m => moment(m, false)).join('') || '<p>No costly calls. Rare air.</p>'}</div>
     ${d.bold.length ? `<p class="rp-h">The calls the couch should applaud</p><div class="moments">${d.bold.slice(0, 3).map(m => moment(m, true)).join('')}</div>` : ''}
   `;
+  $('#report').style.setProperty('--team', tc(t));
   $('#report').hidden = false;
   if (scroll) $('#report').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
@@ -275,7 +288,7 @@ function standings() {
   const max = Math.max(...rows.map(r => r.tax));
   $('#bars').innerHTML = rows.map(r => `
     <button class="bar" data-team="${r.team}" title="${esc(TEAMS[r.team] || r.team)}: ${r.tax.toFixed(2)} wins">
-      <span class="bar-team">${r.team}</span>
+      <span class="bar-team"><i class="sw" style="background:${tc(r.team)}"></i>${r.team}</span>
       <span class="bar-track"><span class="bar-fill" style="display:block;width:${(r.tax / max) * 100}%"></span></span>
       <span class="bar-num">${r.tax.toFixed(2)} W</span>
     </button>`).join('');
