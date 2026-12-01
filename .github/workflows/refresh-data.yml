@@ -1,0 +1,27 @@
+name: Refresh NFL data
+
+# Vercel rebuilds on every push, and the build pulls fresh nflverse play-by-play
+# and re-grades every fourth down. This job pushes a tiny timestamp commit on a
+# schedule so the site stays current with no manual steps.
+on:
+  schedule:
+    - cron: '17 11 * 1,2,9,10,11,12 2'   # Tuesdays 11:17 UTC, after Monday Night Football
+    - cron: '17 11 * 1,2,9,10,11,12 5'   # Fridays 11:17 UTC, after Thursday Night Football
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp and push
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .refresh-stamp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .refresh-stamp
+          git commit -m "Refresh data $(date -u +%F)"
+          git push

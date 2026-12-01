@@ -41,6 +41,8 @@ fetch('/data/story.json', { cache: 'no-cache' })
   .catch(() => { $('#situation').textContent = 'The season data didn\'t load. Refresh the page to try again.'; $('#yell').hidden = true; });
 
 function init() {
+  document.querySelectorAll('[data-season]').forEach(e => { e.textContent = D.season; });
+  document.title = document.title.replace(/\d{4}/, D.season);
   game();
   invisible();
   teamPicker();

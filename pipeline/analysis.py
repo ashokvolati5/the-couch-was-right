@@ -4,7 +4,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss, brier_score_loss
 warnings.filterwarnings('ignore')
 
-YRS = [2022, 2023, 2024, 2025, 2026]
+import datetime
+_today = datetime.date.today()
+CUR = _today.year if _today.month >= 9 else _today.year - 1   # NFL season year
+YRS = list(range(CUR - 4, CUR + 1))
 CACHE = os.environ.get('PBP_CACHE', '/tmp/pbp')
 OUT = os.environ.get('STORY_OUT', 'public/data/story.json')
 os.makedirs(CACHE, exist_ok=True)
@@ -20,12 +23,20 @@ def load(y):
         print('downloading', url, flush=True)
         urllib.request.urlretrieve(url, p)
     return pd.read_parquet(p, columns=COLS)
-D = pd.concat([load(y) for y in YRS], ignore_index=True)
+frames = []
+for y in YRS:
+    try:
+        frames.append(load(y))
+    except Exception as e:  # current season file may not exist yet in early September
+        print('skipping', y, e, flush=True)
+D = pd.concat(frames, ignore_index=True)
+SEASON = int(D.season.max())
+print('grading season', SEASON, flush=True)
 D = D.sort_values(['game_id', 'play_id']).reset_index(drop=True)
 D['home'] = (D.posteam == D.home_team).astype(int)
 D['spread'] = np.where(D.home == 1, D.spread_line, -D.spread_line)
 D['sh'] = (D.qtr >= 3).astype(int)
-train_years = [2022, 2023, 2024, 2025]
+train_years = [y for y in YRS if y < SEASON]
 
 # ---------------- Win probability model ----------------
 FEATS = ['sd', 'gsr', 'hsr', 'sh', 'yl', 'down', 'ttg', 'pto_l', 'dto_l', 'spread', 'home', 'sd_time', 'spread_time']
@@ -54,7 +65,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 # Targets are pre-play estimates (no outcomes), so 2026 plays can be included without leakage.
 Pw = P[P.vegas_wp.between(0.005, 0.995)]
 tr = Pw.sample(n=min(len(Pw), 260000), random_state=7)
-te = P[P.season == 2026]
+te = P[P.season == SEASON]
 lg = np.log(tr.vegas_wp / (1 - tr.vegas_wp))
 wpm = HistGradientBoostingRegressor(max_iter=500, learning_rate=0.08, max_leaf_nodes=48, min_samples_leaf=200,
                                     monotonic_cst=MONO, random_state=7)
@@ -113,7 +124,7 @@ S['n_yl'] = S.groupby('game_id').yardline_100.shift(-1)
 pu = S[(S.play_type == 'punt') & S.season.isin(train_years) & (S.n_pos == S.defteam) & (S.n_down == 1)]
 pu = pu.assign(b=(pu.yardline_100 // 5).clip(6, 19))
 PUNT = {b: np.quantile(g.n_yl, np.linspace(0.05, 0.95, 10)) for b, g in pu.groupby('b')}
-ko = S[(S.play_type == 'kickoff') & (S.season == 2026) & (S.n_pos == S.posteam) & (S.n_down == 1)]
+ko = S[(S.play_type == 'kickoff') & (S.season == SEASON) & (S.n_pos == S.posteam) & (S.n_down == 1)]
 KO_YL = float(ko.n_yl.median()) if len(ko) else 70.0
 print('kickoff start yl', KO_YL, 'punt bins', sorted(PUNT))
 
@@ -199,7 +210,7 @@ for yl, t in [(50, 1), (70, 1), (60, 4), (75, 10), (35, 4), (5, 2), (30, 8), (45
     print(f'4th&{t} at yl{yl}: go {r.wp_go:.3f} fg {r.wp_fg:.3f} punt {r.wp_punt:.3f} pconv {r.p_conv:.2f}')
 
 # ---------------- Story outputs (2026) ----------------
-Y = Q[Q.season == 2026].copy()
+Y = Q[Q.season == SEASON].copy()
 CLEAR = 0.02
 
 def fieldtxt(r):
@@ -229,7 +240,7 @@ def rec(r):
     }
 
 # Final scores per game (completed)
-G = D[D.season == 2026].groupby('game_id').agg(home=('home_team', 'first'), away=('away_team', 'first'),
+G = D[D.season == SEASON].groupby('game_id').agg(home=('home_team', 'first'), away=('away_team', 'first'),
                                                week=('week', 'first'), hs=('home_score', 'max'), as_=('away_score', 'max'),
                                                result=('result', 'first')).reset_index()
 G = G[G.result.notna()]
@@ -324,7 +335,7 @@ for s_, g in Q.groupby('season'):
     trend.append({'season': int(s_), 'clear_go': int(len(cg)), 'went': round(float((cg.choice == 'go').mean()), 3),
                   'tax_per_team_season': round(float(g.cost.sum() / team_games * 17), 3)})
 
-out = {'updated': str(D[D.season == 2026].game_date.max()), 'validation': val, 'couch': couch, 'teams': teams,
+out = {'season': SEASON, 'updated': str(D[D.season == SEASON].game_date.max()), 'validation': val, 'couch': couch, 'teams': teams,
        'coaches': coach_rows, 'quiz': quiz, 'fieldmap': fieldmap, 'trend': trend,
        'worst_league': [rec(r) for r in Y.sort_values('cost', ascending=False).head(12).itertuples()],
        'bravest': [rec(r) for r in Y[(Y.choice == 'go')].sort_values('go_edge', ascending=False).head(8).itertuples()],

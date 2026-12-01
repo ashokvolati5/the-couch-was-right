@@ -22,3 +22,7 @@ python3 -m http.server -d public 8000
 Vercel runs `scripts/build.sh` on every deploy, so redeploying refreshes the data with the latest games.
 
 Data: [nflverse](https://github.com/nflverse) (CC-BY 4.0). Not affiliated with the NFL or any team.
+
+## Automatic weekly refresh
+
+`.github/workflows/refresh-data.yml` pushes a timestamp commit every Tuesday and Friday during the season (after Monday and Thursday night games). Each push triggers a Vercel build, which downloads the latest nflverse data and re-grades every decision. If a build fails (for example, nflverse is briefly unavailable), Vercel keeps the previous version live. You can also run the workflow manually from the Actions tab. The season year switches automatically each September.
