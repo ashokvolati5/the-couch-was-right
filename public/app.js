@@ -565,7 +565,7 @@ function fearMap() {
 function trend() {
   const tr = D.trend;
   const svg = $('#trend');
-  const L = 60, R = 30, T = 30, B = 50, W = 800 - L - R, H = 340 - T - B;
+  const L = 60, R = 70, T = 34, B = 50, W = 800 - L - R, H = 340 - T - B;
   const lo = 0.3, hi = 0.75;
   const x = i => L + (i / (tr.length - 1)) * W;
   const y = v => T + H - ((v - lo) / (hi - lo)) * H;
