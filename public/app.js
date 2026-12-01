@@ -23,6 +23,7 @@ const tc = t => COLORS[t] || '#1B1464';
 const onTc = t => (lum(tc(t)) > .2 ? '#1B1464' : '#FFFDF5');
 const first = n => String(n || 'The coach').split(' ')[0];
 const NAME = { go: 'Go for it', punt: 'Punt', fg: 'Field goal' };
+const DO = { go: 'go for it', punt: 'punt', fg: 'kick the field goal' };
 const VERB = { go: 'went for it', punt: 'punted', fg: 'kicked the field goal' };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, el = document) => el.querySelector(s);
@@ -104,7 +105,7 @@ function game() {
         <span class="meter-num">${pct(q[o])}</span>
       </div>`).join('');
     requestAnimationFrame(() => requestAnimationFrame(() => m.querySelectorAll('.meter-fill').forEach(f => { f.style.width = (f.dataset.w * 100) + '%'; })));
-    const cost = q.choice === q.best ? `The best call was worth ${pts(edge)} points of win chance over the next option.` : `Choosing to ${NAME[q.choice].toLowerCase()} cost ${pts(q.cost)} points of win chance.`;
+    const cost = q.choice === q.best ? `The best call was worth ${pts(edge)} points of win chance over the next option.` : `Choosing to ${DO[q.choice]} cost ${pts(q.cost)} points of win chance.`;
     const result = q.choice === 'go' ? (q.converted ? ' They converted.' : ' They came up short.') : '';
     $('#happened').innerHTML = `<strong>Chance to win for each choice.</strong> ${cost}${result} <br>From the play-by-play: “${esc(q.desc)}”`;
     $('#tally').textContent = `Score so far: you ${you}, coaches ${coach}`;
@@ -245,8 +246,8 @@ function selectTeam(t, scroll) {
   const moment = (m, good) => `
     <div class="moment ${good ? 'good' : ''}">
       <p class="moment-top">Week ${m.week} vs ${esc(m.opp)}, ${esc(m.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}</p>
-      <p class="moment-sit">4th &amp; ${m.ttg} at ${esc(m.field)}, ${esc(m.score.toLowerCase())}. ${good ? `${esc(first(m.coach))} went for it${m.converted ? ' and converted' : ', came up short'}.` : `${esc(first(m.coach))} chose to ${NAME[m.choice].toLowerCase()}.`}</p>
-      <p class="moment-cost">${good ? `Smart call: <b>+${pts(m.go - Math.max(m.punt ?? 0, m.fg ?? 0))}</b> points of win chance over kicking.` : `Should have: ${NAME[m.best].toLowerCase()}. Cost <b>${pts(m.cost)}</b> points of win chance.`}</p>
+      <p class="moment-sit">4th &amp; ${m.ttg} at ${esc(m.field)}, ${esc(m.score.toLowerCase())}. ${good ? `${esc(first(m.coach))} went for it${m.converted ? ' and converted' : ', came up short'}.` : `${esc(first(m.coach))} chose to ${DO[m.choice]}.`}</p>
+      <p class="moment-cost">${good ? `Smart call: <b>+${pts(m.go - Math.max(m.punt ?? 0, m.fg ?? 0))}</b> points of win chance over kicking.` : `Should have: ${DO[m.best]}. Cost <b>${pts(m.cost)}</b> points of win chance.`}</p>
     </div>`;
   const given = d.weekly.filter(w => w.res !== 'W' && w.tax >= 0.04 && Math.abs(w.pf - w.pa) <= 8);
   const coachLine = d.coaches.length > 1 ? `${d.coaches[0]} (and ${d.coaches.slice(1).join(', ')})` : d.coaches[0];
@@ -348,7 +349,7 @@ function fearMap() {
   paint();
   const legend = () => {
     $('#legend').innerHTML = view === 'math'
-      ? `<span><i style="background:#00A86B"></i>Go for it is the best call</span><span><i style="background:rgba(124,198,254,.9)"></i>Kicking is the best call</span><span>Darker means a bigger edge</span>`
+      ? `<span><i style="background:#00A86B"></i>Go for it is the best call</span><span><i style="background:rgba(124,198,254,.9)"></i>Kicking is the best call</span><span>Brighter means a bigger edge</span>`
       : `<span><i style="background:#00A86B"></i>Coaches went for it most of the time</span><span><i style="background:rgba(124,198,254,.9)"></i>Coaches mostly kicked</span><span><i style="background:rgba(255,255,255,.04)"></i>Too few plays this season</span>`;
   };
   legend();
