@@ -1,3 +1,7 @@
+/* The Couch Was Right: front end.
+ * Fetches /data/story.json once and renders every section from it.
+ * See docs/frontend.md for the structure, design system and motion notes,
+ * and docs/data-schema.md for the data it reads. */
 (() => {
 'use strict';
 

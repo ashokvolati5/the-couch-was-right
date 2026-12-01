@@ -1,3 +1,5 @@
+/* The Couch Was Right: styles. Tokens first, then sections, then motion.
+ * Design system and motion notes: docs/frontend.md */
 :root {
   --foam: #FFD43B;
   --foam-deep: #F5B700;

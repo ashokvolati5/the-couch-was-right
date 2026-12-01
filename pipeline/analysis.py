@@ -1,5 +1,18 @@
+"""The Couch Was Right: data pipeline.
+
+Downloads five seasons of nflverse play-by-play, trains a win-probability model
+(distilled from nflverse's vegas_wp), a 4th-down conversion model, a field-goal
+model and empirical punt/kickoff outcomes, then grades every current-season
+fourth down (go / punt / field goal) and writes public/data/story.json.
+
+Run:  python3 pipeline/analysis.py
+Env:  PBP_CACHE  where downloads are cached (default /tmp/pbp)
+      STORY_OUT  output path (default public/data/story.json)
+      REFRESH=1  re-download even if cached
+
+Docs: docs/methodology.md (the model), docs/data-schema.md (the output).
+"""
 import pandas as pd, numpy as np, json, warnings, os, urllib.request, sys
-from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss, brier_score_loss
 warnings.filterwarnings('ignore')
