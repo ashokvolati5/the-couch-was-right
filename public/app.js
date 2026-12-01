@@ -305,7 +305,7 @@ function teamPicker() {
   const grid = $('#teamGrid');
   Object.keys(D.teams).sort().forEach(t => {
     const b = document.createElement('button');
-    b.className = 'team-btn'; b.textContent = t; b.setAttribute('aria-pressed', 'false'); b.setAttribute('role', 'listitem');
+    b.className = 'team-btn'; b.textContent = t; b.setAttribute('aria-pressed', 'false');
     b.title = TEAMS[t] || t;
     b.style.background = tc(t); b.style.color = onTc(t);
     b.addEventListener('click', () => selectTeam(t, true));
