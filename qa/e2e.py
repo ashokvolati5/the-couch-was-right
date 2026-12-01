@@ -241,6 +241,8 @@ async def main():
                 await rp.click('.team-btn >> nth=5'); await rp.wait_for_timeout(700)
                 ov3 = await rp.evaluate('document.documentElement.scrollWidth - innerWidth')
                 check(f'responsive {w}px: no sideways scrolling (hero, reveal, report)', max(ov, ov2, ov3) <= 1, (ov, ov2, ov3))
+                tvis = await rp.evaluate("(() => { const t = document.querySelector('#toast'); const cs = getComputedStyle(t); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0; })()")
+                check(f'responsive {w}px: hidden pop-up message is not visible', not tvis)
                 await rp.screenshot(path=f'/tmp/qa_{w}.png')
                 await rp.close()
 
