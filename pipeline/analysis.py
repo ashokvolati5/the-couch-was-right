@@ -212,6 +212,9 @@ for yl, t in [(50, 1), (70, 1), (60, 4), (75, 10), (35, 4), (5, 2), (30, 8), (45
 # ---------------- Story outputs (2026) ----------------
 Y = Q[Q.season == SEASON].copy()
 CLEAR = 0.02
+_arr = np.where(np.isnan(Y[['wp_go', 'wp_fg', 'wp_punt']].values), -1.0, Y[['wp_go', 'wp_fg', 'wp_punt']].values)
+_srt = np.sort(_arr, axis=1)
+Y['clarity'] = _srt[:, -1] - _srt[:, -2]
 
 def fieldtxt(r):
     yl = int(r.yardline_100)
@@ -272,6 +275,7 @@ for t, g in Y.groupby('posteam'):
         'weekly': [{'week': int(r.week), 'opp': r.opp, 'res': r.res, 'pf': int(r.pf), 'pa': int(r.pa), 'tax': round(float(r.tax), 4)}
                    for r in tg.itertuples()],
         'worst': [rec(r) for r in worst.itertuples()],
+        'pool': [rec(r) for r in g[(g.clarity >= 0.015) & (g.clarity < 0.5)].sort_values('clarity', ascending=False).head(12).itertuples()],
         'bold': [rec(r) for r in bold.itertuples()],
         'given': [{'week': int(r.week), 'opp': r.opp, 'pf': int(r.pf), 'pa': int(r.pa), 'res': r.res, 'tax': round(float(r.tax), 4)}
                   for r in given.itertuples()],
@@ -337,7 +341,34 @@ for s_, g in Q.groupby('season'):
     trend.append({'season': int(s_), 'clear_go': int(len(cg)), 'went': round(float((cg.choice == 'go').mean()), 3),
                   'tax_per_team_season': round(float(g.cost.sum() / team_games * 17), 3)})
 
-out = {'season': SEASON, 'updated': str(D[D.season == SEASON].game_date.max()), 'validation': val, 'couch': couch, 'teams': teams,
+LW = int(Y.week.max())
+_lw = Y[Y.week == LW]
+latest = {'week': LW,
+          'worst': [rec(r) for r in _lw.sort_values('cost', ascending=False).head(3).itertuples()],
+          'brave': [rec(r) for r in _lw[(_lw.choice == 'go') & (_lw.go_edge >= CLEAR)].sort_values('go_edge', ascending=False).head(1).itertuples()]}
+
+def next_games():
+    # Free nflverse schedule data (Lee Sharpe's nfldata). Never fail the build over it.
+    try:
+        p = f'{CACHE}/games.csv'
+        urllib.request.urlretrieve('https://github.com/nflverse/nfldata/raw/master/data/games.csv', p)
+        S_ = pd.read_csv(p)
+        S_ = S_[(S_.season == SEASON) & (S_.game_type == 'REG') & S_.result.isna()].sort_values(['week', 'gameday'])
+        res = {}
+        for t in teams:
+            g_ = S_[(S_.home_team == t) | (S_.away_team == t)]
+            if len(g_):
+                r = g_.iloc[0]
+                res[t] = {'week': int(r.week), 'opp': r.away_team if r.home_team == t else r.home_team,
+                          'home': bool(r.home_team == t), 'date': str(r.gameday),
+                          'time': None if pd.isna(r.gametime) else str(r.gametime)}
+        print('next games for', len(res), 'teams', flush=True)
+        return res
+    except Exception as e:
+        print('schedule unavailable:', e, flush=True)
+        return {}
+
+out = {'season': SEASON, 'latest': latest, 'next': next_games(), 'updated': str(D[D.season == SEASON].game_date.max()), 'validation': val, 'couch': couch, 'teams': teams,
        'coaches': coach_rows, 'quiz': quiz, 'fieldmap': fieldmap, 'trend': trend,
        'worst_league': [rec(r) for r in Y.sort_values('cost', ascending=False).head(12).itertuples()],
        'bravest': [rec(r) for r in Y[(Y.choice == 'go')].sort_values('go_edge', ascending=False).head(8).itertuples()],

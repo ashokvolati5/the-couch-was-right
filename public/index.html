@@ -7,6 +7,16 @@
 <meta name="description" content="Every fan yells GO FOR IT at the TV. We graded every 4th-down decision of the 2026 NFL season to find out when the couch was right, and how many wins coaches gave away.">
 <meta property="og:title" content="The Couch Was Right">
 <meta property="og:description" content="We graded every 2026 NFL fourth down. Find out when you were right to yell at the TV.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://the-couch-was-right.vercel.app/">
+<meta property="og:image" content="https://the-couch-was-right.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Couch Was Right">
+<meta name="twitter:description" content="We graded every NFL fourth down. Were you right to yell at the TV?">
+<meta name="twitter:image" content="https://the-couch-was-right.vercel.app/og.png">
+<meta name="theme-color" content="#FFD43B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=Bungee&display=swap" rel="stylesheet">
@@ -21,7 +31,12 @@
       <img src="/logo-mark.svg" alt="" width="72" height="68">
       <span class="wordmark"><span class="wm-top">The Couch</span><span class="wm-tag">was right</span></span>
     </a>
-    <p class="hero-sub" id="heroSub">Real <span data-season>2026</span> fourth downs. You make the call before you see what the coach did.</p>
+    <div class="hero-side">
+      <p class="hero-sub" id="heroSub">Real <span data-season>2026</span> fourth downs, through week <span data-week>12</span>. You make the call before you see what the coach did.</p>
+      <label class="myteam">Your team
+        <select id="myTeam"><option value="">Any team</option></select>
+      </label>
+    </div>
   </div>
 
   <div class="game" id="game" aria-live="polite">
@@ -49,8 +64,9 @@
       <p class="final-score" id="finalScore"></p>
       <p class="final-line" id="finalLine"></p>
       <div class="reveal-actions">
-        <a class="next" href="#story">See the whole season</a>
+        <button class="next" id="shareScore">Share my score</button>
         <button class="again" id="again">Play 5 more</button>
+        <a class="textlink" href="#story">See the whole season</a>
       </div>
     </div>
   </div>
@@ -89,6 +105,14 @@
     </div>
   </section>
 
+  <section class="chapter week" id="week" data-chapter="This week">
+    <div class="col">
+      <h2 id="weekTitle">This week on the couch</h2>
+      <p class="lede">The calls that cost the most in the latest round of games, and the gutsiest one that paid off.</p>
+    </div>
+    <div class="week-cards" id="weekCards"></div>
+  </section>
+
   <section class="chapter team" id="team" data-chapter="Your team">
     <div class="col">
       <h2>Pick your team.</h2>
@@ -104,6 +128,7 @@
       <p class="lede">Wins left on the table on fourth down, all 32 teams. Shorter is braver, or at least smarter.</p>
     </div>
     <div class="bars" id="bars"></div>
+    <button class="again bars-more" id="barsMore" aria-expanded="false">Show all 32 teams</button>
   </section>
 
   <section class="chapter fear" data-chapter="Fear map">
@@ -116,8 +141,8 @@
       <button role="tab" aria-selected="false" data-view="coaches">What coaches did</button>
     </div>
     <div class="map-wrap">
-      <svg id="fearmap" class="fearmap" viewBox="0 0 1000 300" role="img" aria-label="Map of fourth-down decisions by field position and yards to go"></svg>
-      <p class="map-read" id="mapRead">Hover or tap a square.</p>
+      <div class="map-scroll"><svg id="fearmap" class="fearmap" viewBox="0 0 1000 300" tabindex="0" role="img" aria-label="Map of fourth-down decisions by field position and yards to go. Use arrow keys to explore."></svg></div>
+      <p class="map-read" id="mapRead" aria-live="polite">Hover or tap a square.</p>
     </div>
     <div class="legend" id="legend"></div>
   </section>
@@ -148,6 +173,7 @@
   <p>Built from the couch. <a href="#top">Play again</a></p>
 </footer>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/app.js" defer></script>
 </body>
 </html>

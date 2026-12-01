@@ -35,6 +35,26 @@ const nick = t => (TEAMS[t] || t).split(' ').slice(-1)[0];
 const svgEl = (tag, attrs = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
 let D;
+let myTeam = '';
+const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+const SITE = 'https://the-couch-was-right.vercel.app/';
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 2400);
+}
+async function share(text, url) {
+  if (navigator.share) { try { await navigator.share({ title: 'The Couch Was Right', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Copied. Paste it in the group chat.'); }
+  catch (e) { toast('Copy this link: ' + url); }
+}
+function fmtGame(n) {
+  if (!n) return '';
+  const d = new Date(n.date + 'T12:00:00');
+  const day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  let time = '';
+  if (n.time) { const [hh, mm] = n.time.split(':').map(Number); time = `, ${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'} ET`; }
+  return `Week ${n.week} ${n.home ? 'vs' : 'at'} ${n.opp}, ${day}${time}`;
+}
 
 fetch('/data/story.json', { cache: 'no-cache' })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -44,7 +64,14 @@ fetch('/data/story.json', { cache: 'no-cache' })
 function init() {
   document.querySelectorAll('[data-season]').forEach(e => { e.textContent = D.season; });
   document.title = document.title.replace(/\d{4}/, D.season);
+  document.querySelectorAll('[data-week]').forEach(e => { e.textContent = D.couch.weeks; });
+  const fromHash = (location.hash.match(/team=([A-Z]{2,3})/) || [])[1];
+  myTeam = (fromHash && D.teams[fromHash]) ? fromHash : (D.teams[store.get('couchTeam')] ? store.get('couchTeam') : '');
+  const sel = $('#myTeam');
+  Object.keys(D.teams).sort((a, b) => (TEAMS[a] || a).localeCompare(TEAMS[b] || b)).forEach(t => sel.add(new Option(TEAMS[t] || t, t)));
+  sel.value = myTeam;
   game();
+  week();
   invisible();
   teamPicker();
   standings();
@@ -52,6 +79,11 @@ function init() {
   trend();
   method();
   motion();
+  if (myTeam) selectTeam(myTeam, !!fromHash);
+  addEventListener('hashchange', () => {
+    const t = (location.hash.match(/team=([A-Z]{2,3})/) || [])[1];
+    if (t && D.teams[t]) selectTeam(t, true);
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -59,8 +91,15 @@ function init() {
 /* ------------------------------------------------------------------ */
 function game() {
   let rounds, i, you, coach;
+  const poolFor = t => {
+    if (!t) return shuffle(D.quiz);
+    const seen = new Set();
+    const mine = shuffle([...(D.teams[t].pool || []), ...D.quiz.filter(q => q.team === t), ...D.teams[t].worst.filter(m => m.cost > 0.01)])
+      .filter(q => !seen.has(q.id) && seen.add(q.id));
+    return mine.length >= 5 ? mine : [...mine, ...shuffle(D.quiz.filter(q => !seen.has(q.id)))];
+  };
   const start = () => {
-    rounds = shuffle(D.quiz).slice(0, 5); i = 0; you = 0; coach = 0;
+    rounds = poolFor(myTeam).slice(0, 5); i = 0; you = 0; coach = 0;
     $('#final').hidden = true; show();
   };
   const show = () => {
@@ -134,6 +173,14 @@ function game() {
   document.querySelectorAll('.yell-btn').forEach(b => b.addEventListener('click', () => pick(b.dataset.pick)));
   $('#next').addEventListener('click', next);
   $('#again').addEventListener('click', () => { start(); $('#game').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); });
+  $('#shareScore').addEventListener('click', () => share(`I went ${you} for 5 calling real NFL fourth downs. The coaches went ${coach} for 5. The couch was right.`, SITE + (myTeam ? `#team=${myTeam}` : '')));
+  $('#myTeam').addEventListener('change', e => {
+    myTeam = e.target.value; store.set('couchTeam', myTeam);
+    history.replaceState(null, '', myTeam ? `#team=${myTeam}` : location.pathname);
+    if (myTeam) { selectTeam(myTeam, false); toast(`Saved. Every round is now a ${nick(myTeam)} fourth down.`); }
+    standingsView();
+    start();
+  });
   start();
 }
 
@@ -149,6 +196,7 @@ function shout(text) {
 function drawField(q) {
   const svg = $('#field');
   svg.innerHTML = '';
+  svg.setAttribute('viewBox', '0 0 1200 220');
   const W = 1200, H = 220, ez = 100, yd = (W - 2 * ez) / 100;
   svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: '#00A86B' }));
   for (let s = 0; s < 10; s++) svg.appendChild(svgEl('rect', { x: ez + s * 10 * yd, y: 0, width: 5 * yd, height: H, fill: '#009A62' }));
@@ -177,6 +225,11 @@ function drawField(q) {
   tag.textContent = q.ttg === 1 ? '1 yard' : `${q.ttg} yards`;
   svg.appendChild(tag);
   svg.setAttribute('aria-label', `${q.team} ball, fourth and ${q.ttg} at ${q.field}`);
+  if (innerWidth < 700) {
+    const span = 640, cx = (los + fdl) / 2;
+    const x0 = Math.max(0, Math.min(W - span, cx - span / 2));
+    svg.setAttribute('viewBox', `${x0} 0 ${span} ${H}`);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -218,6 +271,28 @@ function invisible() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Chapter: this week on the couch                                     */
+/* ------------------------------------------------------------------ */
+function weekCard(m, kind) {
+  const good = kind === 'brave';
+  const edge = good ? m.go - Math.max(m.punt ?? 0, m.fg ?? 0) : m.cost;
+  const score = m.ps != null ? `${m.team} ${m.ps}, ${m.opp} ${m.ds}` : m.score;
+  return `<article class="wcard ${good ? 'good' : ''}" style="--team:${tc(m.team)};--on:${onTc(m.team)}">
+    <p class="wcard-tag">${good ? 'Gutsiest call' : 'Costly call'}</p>
+    <p class="wcard-team"><span>${esc(m.team)}</span> vs ${esc(m.opp)}</p>
+    <p class="wcard-sit">4th &amp; ${m.ttg} at ${esc(m.field)}. ${esc(m.clock.replace(/^Q(\d) 0?/, 'Q$1 '))}, ${esc(score)}.</p>
+    <p class="wcard-call">${good ? `${esc(first(m.coach))} went for it${m.converted ? ' and converted' : ' and came up short'}.` : `${esc(first(m.coach))} chose to ${DO[m.choice]}. The couch wanted: ${DO[m.best]}.`}</p>
+    <p class="wcard-num"><b>${good ? '+' : '−'}${pts(edge)}</b> points of win chance</p>
+  </article>`;
+}
+function week() {
+  const L = D.latest;
+  if (!L || !L.worst || !L.worst.length) { $('#week').hidden = true; return; }
+  $('#weekTitle').textContent = `Week ${L.week} on the couch`;
+  $('#weekCards').innerHTML = L.worst.map(m => weekCard(m, 'worst')).join('') + (L.brave || []).map(m => weekCard(m, 'brave')).join('');
+}
+
+/* ------------------------------------------------------------------ */
 /* Chapter: pick your team                                             */
 /* ------------------------------------------------------------------ */
 let selectedTeam = null;
@@ -241,6 +316,7 @@ function selectTeam(t, scroll) {
   selectedTeam = t;
   document.querySelectorAll('.team-btn').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === t)));
   document.querySelectorAll('.bar').forEach(b => b.classList.toggle('sel', b.dataset.team === t));
+  if ($('#barsMore')) standingsView();
   const d = D.teams[t];
   const g = gradeFor(t);
   const rank = Object.values(D.teams).sort((a, b) => a.tax - b.tax).findIndex(x => x.team === t) + 1;
@@ -254,15 +330,19 @@ function selectTeam(t, scroll) {
       <p class="moment-cost">${good ? `Smart call: <b>+${pts(m.go - Math.max(m.punt ?? 0, m.fg ?? 0))}</b> points of win chance over kicking.` : `Should have: ${DO[m.best]}. Cost <b>${pts(m.cost)}</b> points of win chance.`}</p>
     </div>`;
   const given = d.weekly.filter(w => w.res !== 'W' && w.tax >= 0.04 && Math.abs(w.pf - w.pa) <= 8);
+  const nx = D.next && D.next[t];
+  const nextLine = nx ? `<p class="rp-next"><b>Next up:</b> ${esc(fmtGame(nx))}. ${d.clear_go ? `In clear go-for-it spots, ${esc(first(d.coaches[0]))} has gone for it ${d.went_clear} of ${d.clear_go} times. Yell accordingly.` : ''}</p>` : '';
   const coachLine = d.coaches.length > 1 ? `${d.coaches[0]} (and ${d.coaches.slice(1).join(', ')})` : d.coaches[0];
   $('#report').innerHTML = `
     <div class="rp-head">
       <div class="grade ${g}" aria-label="Grade ${g}">${g}</div>
       <div>
         <p class="rp-name">${esc(TEAMS[t] || t)}</p>
-        <p class="rp-coach">Head coach ${esc(coachLine)}. ${rank === 1 ? 'smartest fourth-down team in the league' : `#${rank} of 32 on fourth down`}</p>
+        <p class="rp-coach">Head coach ${esc(coachLine)}. ${rank === 1 ? 'Smartest fourth-down team in the league.' : `#${rank} of 32 on fourth down.`}</p>
       </div>
+      <button class="again rp-share" id="shareReport">Share this report card</button>
     </div>
+    ${nextLine}
     <div class="rp-stats">
       <div class="rp-stat"><span class="n">${d.tax.toFixed(2)}</span><span class="l">wins left on the table in ${games} games</span></div>
       <div class="rp-stat"><span class="n">${d.wins}–${d.losses}${d.ties ? '–' + d.ties : ''}</span><span class="l">actual record. Making the best call every time is worth about ${exW.toFixed(1)}–${exL.toFixed(1)}.</span></div>
@@ -284,6 +364,8 @@ function selectTeam(t, scroll) {
   `;
   $('#report').style.setProperty('--team', tc(t));
   $('#report').hidden = false;
+  $('#shareReport').addEventListener('click', () => share(`The ${TEAMS[t]} got a ${g} on fourth down this season: ${d.tax.toFixed(2)} wins left on the table. Were you right to yell?`, SITE + `#team=${t}`));
+  if (scroll) history.replaceState(null, '', `#team=${t}`);
   if (scroll) $('#report').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
@@ -299,7 +381,27 @@ function standings() {
       <span class="bar-track"><span class="bar-fill" style="display:block;width:${(r.tax / max) * 100}%"></span></span>
       <span class="bar-num">${r.tax.toFixed(2)} W</span>
     </button>`).join('');
+  const avg = rows.reduce((s, r) => s + r.tax, 0) / rows.length;
+  $('#bars').style.setProperty('--avg', (avg / max) * 100 + '%');
+  $('#bars').insertAdjacentHTML('afterbegin', `<p class="bars-avg">Dashed line: league average, ${avg.toFixed(2)} wins</p>`);
   document.querySelectorAll('.bar').forEach(b => b.addEventListener('click', () => { selectTeam(b.dataset.team, true); }));
+  $('#barsMore').addEventListener('click', () => {
+    const open = $('#barsMore').getAttribute('aria-expanded') !== 'true';
+    $('#barsMore').setAttribute('aria-expanded', String(open));
+    $('#barsMore').textContent = open ? 'Show top and bottom 5' : 'Show all 32 teams';
+    standingsView();
+  });
+  standingsView();
+}
+function standingsView() {
+  const all = $('#barsMore').getAttribute('aria-expanded') === 'true';
+  const bars = [...document.querySelectorAll('.bar')];
+  bars.forEach((b, i) => {
+    const keep = all || i < 5 || i >= bars.length - 5 || b.dataset.team === myTeam || b.classList.contains('sel');
+    b.hidden = !keep;
+    b.classList.toggle('mine', b.dataset.team === myTeam);
+  });
+  bars.forEach((b, i) => { b.classList.toggle('gap-after', !all && !b.hidden && bars.slice(i + 1).find(x => !x.hidden) && bars[i + 1] && bars[i + 1].hidden); });
 }
 
 /* ------------------------------------------------------------------ */
@@ -321,21 +423,25 @@ function fearMap() {
     const fromOwn = 100 - a.ylb - 2; const col = Math.min(19, Math.max(0, Math.floor(fromOwn / 5)));
     act[col + '_' + a.ttg] = a;
   }
+  // diverging scale with a visible neutral middle (toss-up) so small edges still read on indigo
+  const MID = [92, 88, 150], GO = [0, 200, 120], KICK = [124, 198, 254];
+  const mix = (to, k) => `rgb(${MID.map((v, i) => Math.round(v + (to[i] - v) * k)).join(',')})`;
   const mathColor = e => {
-    if (e == null) return 'rgba(255,255,255,.04)';
-    if (e > 0) { const k = Math.min(1, e / 0.06); return `rgba(0,168,107,${0.25 + 0.75 * k})`; }
-    const k = Math.min(1, -e / 0.06); return `rgba(124,198,254,${0.2 + 0.7 * k})`;
+    if (e == null) return 'rgba(255,255,255,.05)';
+    const k = Math.min(1, Math.sqrt(Math.abs(e) / 0.06));
+    return mix(e > 0 ? GO : KICK, k);
   };
   const coachColor = a => {
-    if (!a || a.n < 3) return 'rgba(255,255,255,.04)';
-    return a.go >= 0.5 ? `rgba(0,168,107,${0.25 + 0.75 * Math.min(1, (a.go - .5) / .5)})` : `rgba(124,198,254,${0.2 + 0.7 * Math.min(1, (.5 - a.go) / .5)})`;
+    if (!a || a.n < 3) return 'rgba(255,255,255,.05)';
+    const k = Math.min(1, Math.sqrt(Math.abs(a.go - 0.5) / 0.5));
+    return mix(a.go >= 0.5 ? GO : KICK, k);
   };
   const rects = [];
   for (let col = 0; col < 20; col++) {
     for (let t = 1; t <= 10; t++) {
       const list = cells[col + '_' + t];
       const edge = list ? list.reduce((s, c) => s + c.edge, 0) / list.length : null;
-      const r = svgEl('rect', { class: 'cell', x: L + col * cw, y: T + (t - 1) * ch, width: cw, height: ch, rx: 3, tabindex: 0 });
+      const r = svgEl('rect', { class: 'cell', x: L + col * cw, y: T + (t - 1) * ch, width: cw, height: ch, rx: 3 });
       r.dataset.col = col; r.dataset.t = t; r.dataset.edge = edge ?? '';
       rects.push({ r, col, t, edge, a: act[col + '_' + t] });
       svg.appendChild(r);
@@ -353,8 +459,8 @@ function fearMap() {
   paint();
   const legend = () => {
     $('#legend').innerHTML = view === 'math'
-      ? `<span><i style="background:#00A86B"></i>Go for it is the best call</span><span><i style="background:rgba(124,198,254,.9)"></i>Kicking is the best call</span><span>Brighter means a bigger edge</span>`
-      : `<span><i style="background:#00A86B"></i>Coaches went for it most of the time</span><span><i style="background:rgba(124,198,254,.9)"></i>Coaches mostly kicked</span><span><i style="background:rgba(255,255,255,.04)"></i>Too few plays this season</span>`;
+      ? `<span class="scale"><em>Kick is better</em><i class="grad"></i><em>Go is better</em></span><span>The middle is a toss-up. Brighter means a bigger edge.</span>`
+      : `<span class="scale"><em>Coaches kicked</em><i class="grad"></i><em>Coaches went</em></span><span><i style="background:rgba(255,255,255,.05)"></i>Too few plays this season</span>`;
   };
   legend();
   const read = o => {
@@ -365,7 +471,17 @@ function fearMap() {
     const c = o.a && o.a.n >= 3 ? `Coaches went for it ${pct(o.a.go)} of the time (${o.a.n} plays).` : 'Too few plays this season to say what coaches do.';
     $('#mapRead').textContent = `4th and ${dist} at ${spot}: ${m}. ${c}`;
   };
-  rects.forEach(o => { o.r.addEventListener('mouseenter', () => read(o)); o.r.addEventListener('focus', () => read(o)); o.r.addEventListener('click', () => read(o)); });
+  let cur = rects.find(o => o.col === 9 && o.t === 2) || rects[0];
+  const focusCell = o => { rects.forEach(x => x.r.classList.toggle('hl', x === o)); cur = o; read(o); };
+  rects.forEach(o => { o.r.addEventListener('mouseenter', () => focusCell(o)); o.r.addEventListener('click', () => focusCell(o)); });
+  svg.addEventListener('keydown', e => {
+    const dc = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, dt = { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0;
+    if (!dc && !dt) return;
+    e.preventDefault();
+    const nc = Math.max(0, Math.min(19, cur.col + dc)), nt = Math.max(1, Math.min(10, cur.t + dt));
+    focusCell(rects.find(o => o.col === nc && o.t === nt));
+  });
+  svg.addEventListener('focus', () => focusCell(cur));
   document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
     view = b.dataset.view;
     document.querySelectorAll('.toggle button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
@@ -505,7 +621,7 @@ function driveTracker(chapters) {
 
 function method() {
   const v = D.validation;
-  $('#valText').textContent = `On 2026 plays, it lands within ${pts(v.mean_abs_gap_vs_nflverse)} points of nflverse's estimate on average.`;
+  $('#valText').textContent = `On ${D.season} plays, it lands within ${pts(v.mean_abs_gap_vs_nflverse)} points of nflverse's estimate on average.`;
   $('#updated').textContent = new Date(D.updated + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 })();

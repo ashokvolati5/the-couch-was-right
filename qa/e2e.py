@@ -103,9 +103,17 @@ async def main():
             check('box score: trophies drawn', await pg.locator('.ghost').count() == math.ceil(d['couch']['wins_left']))
             check('box score: three facts', await pg.locator('#facts li').count() == 3)
 
+            # ---------- this week ----------
+            await pg.evaluate("document.querySelector('.chapter.week').scrollIntoView({behavior:'instant'})")
+            await pg.wait_for_timeout(1800)
+            wc = await pg.locator('.wcard').count()
+            check('this week: costly and gutsy call cards', wc == len(d['latest']['worst']) + len(d['latest']['brave']), wc)
+            check('this week: title names the week', f"Week {d['latest']['week']}" in await pg.inner_text('#weekTitle'))
+            check('this week: no junk text', not await text_has_junk(pg, '#weekCards'))
+
             # ---------- drive tracker ----------
             check('drive: tracker visible after the hero', await pg.locator('#drive.show').count() == 1)
-            check('drive: six chapter markers', await pg.locator('.drive-mark').count() == 6)
+            check('drive: seven chapter markers', await pg.locator('.drive-mark').count() == 7)
 
             # ---------- teams ----------
             await pg.evaluate("document.querySelector('.chapter.team').scrollIntoView({behavior:'instant'})")
@@ -126,14 +134,26 @@ async def main():
             grades = {}
             for t in d['teams']:
                 order = sorted(d['teams'].values(), key=lambda x: x['tax'])
+            await pg.click('.team-btn:text-is("PIT")'); await pg.wait_for_timeout(100)
+            if d.get('next', {}).get('PIT'):
+                check('teams: next game line', 'Next up: Week' in await pg.inner_text('.rp-next'))
+            await pg.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+            await pg.click('#shareReport'); await pg.wait_for_timeout(300)
+            clip = await pg.evaluate('navigator.clipboard.readText()')
+            check('teams: share copies a link to that report card', '#team=PIT' in clip and 'PIT' in clip, clip[:80])
+            check('teams: share shows a confirmation', 'Copied' in await pg.inner_text('#toast'))
             check('teams: pressed state follows selection', await pg.locator('.team-btn[aria-pressed="true"]').count() == 1)
 
             # ---------- standings ----------
             await pg.evaluate("document.querySelector('.chapter.standings').scrollIntoView({behavior:'instant'})")
             await pg.wait_for_timeout(2200)
-            nums = [float(x.split()[0]) for x in await pg.locator('.bar-num').all_inner_texts()]
-            check('standings: 32 bars sorted smallest to largest', len(nums) == 32 and nums == sorted(nums))
-            ws = await pg.eval_on_selector_all('.bar-fill', 'els => els.map(e => e.getBoundingClientRect().width)')
+            nums = [float(x.split()[0]) for x in await pg.locator('.bar:visible .bar-num').all_inner_texts()]
+            check('standings: collapsed to top and bottom 5 (plus selected), sorted', 10 <= len(nums) <= 12 and nums == sorted(nums), len(nums))
+            await pg.click('#barsMore'); await pg.wait_for_timeout(200)
+            nums = [float(x.split()[0]) for x in await pg.locator('.bar:visible .bar-num').all_inner_texts()]
+            check('standings: "Show all" reveals 32 sorted bars', len(nums) == 32 and nums == sorted(nums), len(nums))
+            check('standings: league-average note shown', 'league average' in await pg.inner_text('.bars-avg'))
+            ws = await pg.eval_on_selector_all('.bar:not([hidden]) .bar-fill', 'els => els.map(e => e.getBoundingClientRect().width)')
             check('standings: bars grew to size', min(ws) > 5, min(ws))
             await pg.click('.bar >> nth=0'); await pg.wait_for_timeout(900)
             first = sorted(d['teams'].values(), key=lambda x: x['tax'])[0]['team']
@@ -150,6 +170,10 @@ async def main():
             await pg.click('.toggle button[data-view="coaches"]'); await pg.wait_for_timeout(500)
             f2 = await pg.eval_on_selector_all('#fearmap rect.cell', 'els => els.map(e => e.getAttribute("fill")).join("|")')
             check('fear map: toggle changes the view', f1 != f2)
+            await pg.focus('#fearmap'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowDown')
+            kb = await pg.inner_text('#mapRead')
+            check('fear map: arrow keys move through squares', '4th and 3 yards' in kb, kb[:60])
+            check('fear map: squares are not 200 separate tab stops', await pg.locator('#fearmap rect[tabindex]').count() == 0)
             await pg.hover('#fearmap rect.cell >> nth=150'); await pg.wait_for_timeout(100)
             mr = await pg.inner_text('#mapRead')
             check('fear map: hover explains the square', '4th and' in mr and 'NaN' not in mr, mr[:90])
@@ -174,7 +198,7 @@ async def main():
             left = await pg.eval_on_selector('#driveBall', 'e => parseFloat(e.style.left)')
             check('drive: ball reaches the end zone at the bottom', left > 94, left)
             await pg.click('.drive-mark >> nth=1'); await pg.wait_for_timeout(1500)
-            top = await pg.eval_on_selector('.chapter.team', 'e => e.getBoundingClientRect().top')
+            top = await pg.eval_on_selector('.chapter.week', 'e => e.getBoundingClientRect().top')
             check('drive: clicking a marker jumps to that section', abs(top - 48) < 60, top)
 
             # ---------- keyboard ----------
@@ -182,6 +206,29 @@ async def main():
             await pg.focus('.yell-btn.go'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
             foc = await pg.evaluate('document.activeElement.id')
             check('keyboard: Enter makes the call and focus moves to Next', await pg.locator('#reveal').is_visible() and foc == 'next', foc)
+
+            # ---------- your team ----------
+            await pg.goto(URL, wait_until='networkidle'); await pg.wait_for_timeout(300)
+            await pg.select_option('#myTeam', 'DET'); await pg.wait_for_timeout(300)
+            sb = await pg.inner_text('#scorebug')
+            check('your team: rounds switch to that team', 'DET' in sb, sb[:40])
+            check('your team: link updated for sharing', (await pg.evaluate('location.hash')) == '#team=DET')
+            await pg.goto(URL, wait_until='networkidle'); await pg.wait_for_timeout(400)
+            check('your team: remembered on return visit', await pg.eval_on_selector('#myTeam', 'e => e.value') == 'DET' and 'DET' in await pg.inner_text('#scorebug'))
+            check('your team: highlighted in standings', await pg.locator('.bar.mine[data-team="DET"]').count() == 1)
+            await pg.goto('about:blank'); await pg.goto(URL + '#team=KC', wait_until='networkidle'); await pg.wait_for_timeout(1500)
+            check('deep link: #team=KC opens the Chiefs report card (fresh visit)', 'Kansas City' in await pg.inner_text('#report') and await pg.locator('#report').is_visible())
+            await pg.evaluate("location.hash = 'team=SF'"); await pg.wait_for_timeout(800)
+            check('deep link: changing the link in an open tab switches teams', 'San Francisco' in await pg.inner_text('#report'))
+            await pg.evaluate("localStorage.clear()")
+            # play through and share score
+            for _ in range(5):
+                await pg.goto(URL, wait_until='networkidle') if _ == 0 else None
+                await pg.click('.yell-btn.go:not([disabled]), .yell-btn.punt:not([disabled])'); await pg.wait_for_timeout(250)
+                await pg.click('#next'); await pg.wait_for_timeout(150)
+            await pg.click('#shareScore'); await pg.wait_for_timeout(300)
+            clip = await pg.evaluate('navigator.clipboard.readText()')
+            check('share score: copies score text and link', 'for 5' in clip and 'vercel.app' in clip, clip[:90])
 
             # ---------- responsive ----------
             for w, h in [(375, 812), (768, 1024), (1024, 768), (1440, 900)]:
@@ -204,7 +251,7 @@ async def main():
             has_motion = await rm.evaluate("document.documentElement.classList.contains('motion')")
             await rm.evaluate("document.querySelector('.chapter.standings').scrollIntoView({behavior:'instant'})"); await rm.wait_for_timeout(200)
             clip = await rm.eval_on_selector('.chapter.standings h2', 'e => getComputedStyle(e).clipPath')
-            ws = await rm.eval_on_selector_all('.bar-fill', 'els => els.map(e => e.getBoundingClientRect().width)')
+            ws = await rm.eval_on_selector_all('.bar:not([hidden]) .bar-fill', 'els => els.map(e => e.getBoundingClientRect().width)')
             check('reduced motion: no animations, content visible immediately', not has_motion and clip in ('none', '') and min(ws) > 5, (has_motion, clip))
             await ctx.close()
             await b.close()
