@@ -74,6 +74,7 @@ function init() {
   const sel = $('#myTeam');
   Object.keys(D.teams).sort((a, b) => (TEAMS[a] || a).localeCompare(TEAMS[b] || b)).forEach(t => sel.add(new Option(TEAMS[t] || t, t)));
   sel.value = myTeam;
+  picker();
   game();
   week();
   invisible();
@@ -88,6 +89,69 @@ function init() {
     const t = (location.hash.match(/team=([A-Z]{2,3})/) || [])[1];
     if (t && D.teams[t]) selectTeam(t, true);
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Team picker: a branded listbox that drives the hidden <select>      */
+/* ------------------------------------------------------------------ */
+function pickerLabel(t) {
+  return t ? `<i class="sw" style="background:${tc(t)}"></i><b class="code" style="background:${tc(t)};color:${onTc(t)}">${esc(t)}</b><span>${esc(TEAMS[t] || t)}</span>`
+           : '<span>Any team</span>';
+}
+function picker() {
+  const sel = $('#myTeam'), btn = $('#pickerBtn'), list = $('#pickerList'), val = $('#pickerVal');
+  const opts = [...sel.options].map(o => o.value);
+  list.innerHTML = opts.map(t => `<li role="option" id="opt-${t || 'any'}" data-v="${t}" aria-selected="false">${pickerLabel(t)}<em class="tick" aria-hidden="true">✓</em></li>`).join('');
+  const items = [...list.children];
+  let active = 0, typed = '', typedAt = 0;
+  const sync = () => {
+    val.innerHTML = pickerLabel(sel.value);
+    items.forEach(li => li.setAttribute('aria-selected', String(li.dataset.v === sel.value)));
+  };
+  const setActive = i => {
+    active = Math.max(0, Math.min(items.length - 1, i));
+    items.forEach((li, k) => li.classList.toggle('active', k === active));
+    list.setAttribute('aria-activedescendant', items[active].id);
+    items[active].scrollIntoView({ block: 'nearest' });
+  };
+  const open = () => {
+    list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    setActive(Math.max(0, opts.indexOf(sel.value)));
+    list.focus();
+  };
+  const close = (refocus = true) => {
+    list.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    if (refocus) btn.focus();
+  };
+  const choose = i => {
+    const v = items[i].dataset.v;
+    close();
+    if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    sync();
+  };
+  btn.addEventListener('click', () => (list.hidden ? open() : close()));
+  btn.addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); open(); } });
+  list.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
+    else if (e.key === 'End') { e.preventDefault(); setActive(items.length - 1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab') { close(false); }
+    else if (e.key.length === 1 && /\S/.test(e.key)) {
+      typed = (Date.now() - typedAt > 700 ? '' : typed) + e.key.toLowerCase(); typedAt = Date.now();
+      const k = items.findIndex(li => li.textContent.toLowerCase().includes(typed) && (li.querySelector('span').textContent.toLowerCase().startsWith(typed) || li.dataset.v.toLowerCase().startsWith(typed)));
+      if (k >= 0) setActive(k);
+    }
+  });
+  items.forEach((li, i) => {
+    li.addEventListener('mousemove', () => { if (active !== i) setActive(i); });
+    li.addEventListener('click', () => choose(i));
+  });
+  document.addEventListener('click', e => { if (!list.hidden && !$('#picker').contains(e.target)) close(false); });
+  sel.addEventListener('change', sync);
+  sync();
 }
 
 /* ------------------------------------------------------------------ */

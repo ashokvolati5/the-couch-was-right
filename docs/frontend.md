@@ -8,6 +8,7 @@ The site is three files in `public/` with no framework and no build step: `index
 
 | Function | Renders |
 |---|---|
+| `picker()` | The "Your team" dropdown: a branded listbox (team color chip, Bungee code, full name) that drives a hidden `<select>`. Supports arrow keys, Home/End, type-to-jump, Enter, Escape and click-outside. |
 | `game()` | The opening game: scorebug, field graphic (`drawField`), situation, the yell buttons, the reveal with win-chance meters, the 5-round score and sharing. `poolFor(team)` picks rounds from the chosen team's decisions, or from the league quiz. |
 | `invisible()` | Wins-left counter, trophy icons and the three facts |
 | `week()` | "Week N on the couch" cards (`weekCard`) |
@@ -40,11 +41,22 @@ Defined as CSS custom properties at the top of `style.css`.
 | `--sky` | `#7CC6FE` | Kicking, and the "This week" section background |
 | `--paper` | `#FFFDF5` | Card and page background |
 
-**Type:** Bungee for scoreboard numbers, scorebug and the wordmark only. Bricolage Grotesque for everything else. The type scale is `--step--1` to `--step-4`.
+**Type system.** Two families, four roles, one scale. Use the tokens; don't add one-off sizes or weights.
+
+| Role | Font | Tokens | Used for |
+|---|---|---|---|
+| Scoreboard | Bungee | `--display`, sizes `--score-s` / `-m` / `-l` / `-xl` | Anything you'd see on a stadium scoreboard: scorebug, scores, stat numbers, grades, team codes, drive-bar pops, the "THE COUCH" wordmark |
+| Headline | Bricolage Grotesque 800 | `--w-head`, `--head-track` (-0.02em), `--step-2`–`--step-4` | h1, h2, verdicts, card titles, the "was right" tag |
+| Label | Bricolage 700 (pills 800) | `--w-label`, `--step--1` (pills `--step--2`) | Meta lines ("Week 6 vs TB, Q2 7:15"), buttons, legends, pill tags |
+| Body | Bricolage 400 (secondary 500) | `--w-body`, `--w-meta`, `--step-0`, `--step-1` | Reading text |
+
+Numbers use tabular figures everywhere; Bricolage's optical size follows the font size automatically, except the wordmark tag, which is pinned to optical size 24 to match the logo files.
+
+**Layout.** Every section's content sits in one centered column (`--content`, 1120px). Section intros and single elements are centered; long-form text (methodology, report cards, facts) is left-aligned inside its centered block.
 
 **Shape language:** thick indigo outlines, hard offset shadows, pill buttons, and slight rotations on stickers and cards. Team colors appear in the scorebug, field end zones, team buttons, the report card's top band, and standings swatches.
 
-**Brand assets:** `logo.svg` (full lockup), `logo-mark.svg` (the couch-and-foam-finger mark, also the favicon), `logo.png`, and `og.png` (1200×630 link-preview image, referenced by the Open Graph and Twitter tags).
+**Brand assets:** `logo.svg` (full lockup), `logo-mark.svg` (the couch-and-foam-finger mark, also the favicon), `logo.png`, and `og.png` (1200×630 link-preview image, referenced by the Open Graph and Twitter tags). All text in the SVGs is converted to vector outlines from the real brand fonts, so the logo looks identical everywhere. To change them, edit and run `brand/build_brand.py` (SVGs) then `brand/render_brand.py` (PNGs); the font subsets live in `brand/fonts/`.
 
 **No team logos** are used, on purpose: they are licensed trademarks. Team colors and abbreviations carry identity instead.
 

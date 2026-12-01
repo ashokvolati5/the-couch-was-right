@@ -3,6 +3,10 @@
 All dates are 2026 (US Arizona time). Each entry matches a commit on `main`.
 
 ## Nov 30 (evening)
+- One type system across the product: four roles (scoreboard, headline, label, body), shared size and weight tokens; Bungee reserved for scoreboard elements.
+- Logo, favicon and link-preview image rebuilt with text outlined from the real brand fonts (`brand/`), so they match the site everywhere.
+- Custom on-brand team picker replaces the native dropdown, with full keyboard support.
+- Centered layout: all sections share one centered content column.
 - Fixed the hidden share-confirmation pop-up peeking above the bottom of the screen on iPhone; QA now checks it at every screen width.
 - Full documentation: README plus `docs/` (architecture, methodology, data schema, front end, operations).
 

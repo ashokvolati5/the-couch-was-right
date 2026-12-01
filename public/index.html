@@ -33,9 +33,14 @@
     </a>
     <div class="hero-side">
       <p class="hero-sub" id="heroSub">Real <span data-season>2026</span> fourth downs, through week <span data-week>12</span>. You make the call before you see what the coach did.</p>
-      <label class="myteam">Your team
-        <select id="myTeam"><option value="">Any team</option></select>
-      </label>
+      <div class="myteam">
+        <span class="myteam-label" id="myTeamLabel">Your team</span>
+        <div class="picker" id="picker">
+          <button type="button" class="picker-btn" id="pickerBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="myTeamLabel pickerBtn"><span class="picker-val" id="pickerVal">Any team</span></button>
+          <ul class="picker-list" id="pickerList" role="listbox" aria-labelledby="myTeamLabel" tabindex="-1" hidden></ul>
+        </div>
+        <select id="myTeam" hidden aria-hidden="true" tabindex="-1"><option value="">Any team</option></select>
+      </div>
     </div>
   </div>
 

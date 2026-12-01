@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 114" role="img" aria-label="The Couch Was Right logo: a couch with a foam finger">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 114" role="img" aria-label="The Couch Was Right">
   <g stroke="#1B1464" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M28 16 L37 25 M21 32 L33 35 M94 14 L85 24 M101 31 L89 35" fill="none"/>
-      <g transform="rotate(-8 62 36)">
-        <rect x="54" y="2" width="15" height="38" rx="7.5" fill="#E8114B"/>
-        <rect x="43" y="26" width="39" height="40" rx="10" fill="#E8114B"/>
-        <rect x="35" y="35" width="16" height="13" rx="6.5" fill="#E8114B"/>
-        <text x="63" y="51" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="15" fill="#FFFDF5" stroke="none">#1</text>
-      </g>
-      <g transform="translate(0 12)">
-        <rect x="16" y="50" width="88" height="28" rx="11" fill="#00804F"/>
-        <rect x="22" y="70" width="76" height="18" rx="6" fill="#00A86B"/>
-        <path d="M60 71 v16" fill="none" stroke-width="3"/>
-        <rect x="6" y="58" width="20" height="32" rx="9" fill="#00804F"/>
-        <rect x="94" y="58" width="20" height="32" rx="9" fill="#00804F"/>
-        <path d="M14 90 v8 M106 90 v8" fill="none" stroke-width="5"/>
-      </g>
+    <path d="M28 16 L37 25 M21 32 L33 35 M94 14 L85 24 M101 31 L89 35" fill="none"/>
+    <g transform="rotate(-8 62 36)">
+      <rect x="54" y="2" width="15" height="38" rx="7.5" fill="#E8114B"/>
+      <rect x="43" y="26" width="39" height="40" rx="10" fill="#E8114B"/>
+      <rect x="35" y="35" width="16" height="13" rx="6.5" fill="#E8114B"/>
+      <path d="M54.2925 50.96 54.5025 49.475H53.9325Q53.3925 49.475 53.3925 48.935V47.33Q53.3925 46.79 53.9325 46.79H54.8925L55.1025 45.335H54.4725Q53.9325 45.335 53.9325 44.795V43.19Q53.9325 42.65 54.4725 42.65H55.4925L55.6875 41.24Q55.7175 40.955 55.83 40.8275Q55.9425 40.7 56.2275 40.7H57.8025Q58.4025 40.7 58.3425 41.24L58.1475 42.65H59.8425L60.0375 41.24Q60.067499999999995 40.955 60.17999999999999 40.8275Q60.2925 40.7 60.5775 40.7H62.1525Q62.7525 40.7 62.692499999999995 41.24L62.4975 42.65H63.0525Q63.5925 42.65 63.5925 43.19V44.795Q63.5925 45.335 63.0525 45.335H62.1075L61.8975 46.79H62.5125Q63.0525 46.79 63.0525 47.33V48.935Q63.0525 49.475 62.5125 49.475H61.5075L61.2975 50.96Q61.2675 51.245 61.155 51.3725Q61.0425 51.5 60.7575 51.5H59.1825Q58.582499999999996 51.5 58.6425 50.96L58.8525 49.475H57.1575L56.9475 50.96Q56.9175 51.245 56.805 51.3725Q56.6925 51.5 56.4075 51.5H54.832499999999996Q54.2325 51.5 54.2925 50.96ZM57.5475 46.79H59.2425L59.4525 45.335H57.7575ZM72.00750000000001 51.5H65.37750000000001Q64.8375 51.5 64.8375 50.96V49.145Q64.8375 48.605 65.37750000000001 48.605H67.0575V43.595H65.67750000000001Q65.1375 43.595 65.1375 43.055V41.24Q65.1375 40.7 65.67750000000001 40.7H70.0275Q70.56750000000001 40.7 70.56750000000001 41.24V48.605H72.00750000000001Q72.54750000000001 48.605 72.54750000000001 49.145V50.96Q72.54750000000001 51.5 72.00750000000001 51.5Z" fill="#FFFDF5" stroke="none"/>
     </g>
+    <g transform="translate(0 12)">
+      <rect x="16" y="50" width="88" height="28" rx="11" fill="#00804F"/>
+      <rect x="22" y="70" width="76" height="18" rx="6" fill="#00A86B"/>
+      <path d="M60 71 v16" fill="none" stroke-width="3"/>
+      <rect x="6" y="58" width="20" height="32" rx="9" fill="#00804F"/>
+      <rect x="94" y="58" width="20" height="32" rx="9" fill="#00804F"/>
+      <path d="M14 90 v8 M106 90 v8" fill="none" stroke-width="5"/>
+    </g>
+  </g>
 </svg>
