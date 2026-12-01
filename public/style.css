@@ -62,7 +62,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero > * { position: relative; z-index: 1; }
 
 .hero-top { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; flex-wrap: wrap; }
-.brand { font-family: var(--display); font-size: var(--step-1); margin: 0; letter-spacing: .01em; }
+.logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+.logo img { width: clamp(56px, 6vw, 76px); height: auto; transform: rotate(-4deg); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+.logo:hover img { transform: rotate(5deg) translateY(-3px); }
+.wordmark { display: flex; flex-direction: column; align-items: flex-start; }
+.wm-top { font-family: var(--display); font-size: clamp(1.25rem, 2.3vw, 1.7rem); line-height: 1; }
+.wm-tag { margin-top: 5px; background: var(--turf-deep); color: var(--paper); font-weight: 800; font-size: clamp(.95rem, 1.6vw, 1.15rem); line-height: 1.1; padding: 3px 11px 4px; border: 3px solid var(--ink); border-radius: 7px; box-shadow: 3px 3px 0 var(--ink); transform: rotate(-4deg); }
+@media (prefers-reduced-motion: reduce) { .logo img { transition: none; } }
 .hero-sub { margin: 0; max-width: 46ch; font-weight: 500; color: var(--ink-soft); }
 
 .game { max-width: 1120px; width: 100%; margin: clamp(20px, 5vh, 56px) auto 0; }
